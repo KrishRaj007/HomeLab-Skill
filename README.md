@@ -65,6 +65,7 @@ Add `HomeLab-Skill` to your AI coding agent:
 | *"Set up an Ubuntu NAS with department & project folders"* | Creates directory tree, `team-internal` group, `2770` setgid, and default POSIX ACLs | [setup-nas-node.sh](./scripts/setup-nas-node.sh) |
 | *"Isolate a project folder so only its team can access it"* | Strips inherited `team-internal` ACLs (`setfacl -R -b`) and applies project-only group ACLs | [create-project.sh](./scripts/create-project.sh) |
 | *"Make my NAS appear as a clickable drive on Windows/Mac/Linux"* | Configures `wsdd2`, `avahi-daemon`, Samba `vfs_fruit`, persistent `Z:` drive, Finder Login Items, and `Filebrowser` | [02-cross-os-drive-mounting.md](./references/02-cross-os-drive-mounting.md) |
+| *"Set up private browser access to my NAS"* | Runs Filebrowser on localhost and exposes it through Tailscale HTTPS | [setup-filebrowser-serve.sh](./scripts/setup-filebrowser-serve.sh) |
 | *"Onboard a team member without giving SSH/sudo access"* | Creates `--shell /usr/sbin/nologin` Linux account + individual `smbpasswd` | [add-smb-user.sh](./scripts/add-smb-user.sh) |
 | *"Connect free Google Colab / Kaggle GPUs to my homelab"* | Runs Tailscale userspace networking (`--tun=userspace-networking` + SOCKS5) for `rsync` & private GPU APIs | [colab-kaggle-tailscale-gpu.ipynb](./examples/colab-kaggle-tailscale-gpu.ipynb) |
 | *"Harden, back up, and audit my homelab"* | Tailscale-only UFW firewall (`445/tcp`), `pg_dumpall` + `restic`/`rsync` backups, and ACL leak audit | [homelab-healthcheck.sh](./scripts/homelab-healthcheck.sh) |
@@ -108,6 +109,7 @@ HomeLab-Skill/
 │   ├── create-project.sh                     # Isolated project folder + group + clean ACLs
 │   ├── add-smb-user.sh                       # Non-sudo Samba user onboarding
 │   ├── homelab-healthcheck.sh                # Service, port, disk & ACL leak diagnostics
+│   ├── setup-filebrowser-serve.sh             # Localhost-only Filebrowser + Tailscale HTTPS
 │   ├── mount-windows.ps1                     # Persistent Windows Z: drive mapper
 │   └── mount-macos.sh                        # macOS Finder SMB mount helper
 └── examples/
