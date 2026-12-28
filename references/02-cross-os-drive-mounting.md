@@ -123,16 +123,13 @@ osascript -e 'mount volume "smb://100.64.0.10/ORG-SHARED"'
 
 Give users a private, Google-Drive-style web UI over HTTPS (no SMB port needed, works on phones/tablets/Chromebooks):
 
-1. Run Filebrowser on `NAS-NODE` bound strictly to `127.0.0.1`:
+1. Run the setup helper on `NAS-NODE` (it requires Docker and a connected Tailscale node):
    ```bash
-   docker run -d --name filebrowser --restart unless-stopped \
-     -p 127.0.0.1:8080:80 \
-     -v /srv/shared/org:/srv \
-     -v /opt/filebrowser/filebrowser.db:/database/filebrowser.db \
-     filebrowser/filebrowser:latest
+   sudo ./scripts/setup-filebrowser-serve.sh
    ```
-2. Expose it privately to your Tailnet via **Tailscale Serve**:
+   The helper creates `/opt/filebrowser` when needed, persists the Filebrowser database there, and binds the container only to `127.0.0.1:8080`. It recreates the named container on each run so the required binding and restart policy are applied.
+2. The helper configures **Tailscale Serve** on HTTPS port `8443` and prints the private URL. Check the proxy status with:
    ```bash
-   sudo tailscale serve --bg --https=8443 http://127.0.0.1:8080
+   sudo tailscale serve status
    ```
-3. Access at `https://nas-node.<your-tailnet>.ts.net:8443` from any Tailscale-connected device.
+3. Open the printed `https://<node>.<tailnet>.ts.net:8443` URL from a Tailscale-connected device. Filebrowser is not published on public or LAN interfaces.
