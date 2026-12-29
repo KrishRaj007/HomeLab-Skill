@@ -1,0 +1,14 @@
+[Unit]
+Description=Back up PostgreSQL and homelab shared files
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/homelab-backup.env
+ExecStart=/usr/local/sbin/homelab-backup.sh
+UMask=0077
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+ReadWritePaths=/var/backups /run/lock
