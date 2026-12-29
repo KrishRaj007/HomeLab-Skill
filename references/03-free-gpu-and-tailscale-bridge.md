@@ -83,3 +83,31 @@ Run **Ollama**, **vLLM**, **ComfyUI**, or **FastAPI** inside Colab/Kaggle and ac
 3. From your laptop or `NAS-NODE` (on the same Tailnet), call `http://100.x.y.z:8000` directly—traffic is end-to-end encrypted over WireGuard.
 
 See [colab-kaggle-tailscale-gpu.ipynb](../examples/colab-kaggle-tailscale-gpu.ipynb) for a ready-to-run notebook template.
+
+### Private inference API helper
+
+The notebook can also run [`examples/gpu_api_bridge.py`](../examples/gpu_api_bridge.py) to expose a local inference backend to other devices on the Tailnet. It starts a small FastAPI app on `127.0.0.1:8000`, configures Tailscale Serve to publish it privately, and provides:
+
+- `GET /health` — reports bridge status, GPU model (from `nvidia-smi`, with a PyTorch fallback), and the notebook's Tailscale IPv4 address.
+- `POST /generate` — forwards a non-streaming Ollama-compatible JSON request to the local backend. If omitted, `stream` defaults to `false`; requests with `stream: true` receive HTTP 400 because streaming responses are not relayed. The default backend is `http://127.0.0.1:11434/api/generate`; set `INFERENCE_URL` to change it.
+
+Install the helper's dependencies and launch it after `tailscale up` and after starting the backend:
+
+```python
+%pip install fastapi uvicorn requests
+import os, subprocess, sys
+
+os.environ["INFERENCE_URL"] = "http://127.0.0.1:11434/api/generate"
+bridge = subprocess.Popen([sys.executable, "examples/gpu_api_bridge.py"])
+```
+
+Use the private HTTPS hostname printed by the helper from another Tailnet device. For example:
+
+```bash
+curl https://<tailscale-serve-hostname>/health
+curl -X POST https://<tailscale-serve-hostname>/generate \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"your-model","prompt":"Hello","stream":false}'
+```
+
+Stop the helper with `bridge.terminate()` (or interrupt its process). When Uvicorn exits, the helper clears the Serve configuration and logs out the ephemeral notebook node. If you uploaded only the notebook, upload `gpu_api_bridge.py` into the runtime too; the notebook launch cell checks for it beside the notebook or at `examples/gpu_api_bridge.py`. Keep the auth key in platform Secrets; never put it in notebook source or output. The backend remains bound to loopback, and the API is published through Tailscale Serve without a public tunnel.
