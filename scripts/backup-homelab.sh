@@ -85,10 +85,7 @@ mkdir -p "$PG_BACKUP_DIR"
 backup_date="$(date +%F)"
 dump_file="$PG_BACKUP_DIR/pg_all_${backup_date}.sql.gz"
 temporary_dump="$(mktemp "$PG_BACKUP_DIR/.pg_all_${backup_date}.XXXXXX")"
-cleanup() {
-  rm -f -- "$temporary_dump"
-}
-trap cleanup EXIT
+trap 'rm -f -- "$temporary_dump"' EXIT
 
 runuser -u postgres -- pg_dumpall | gzip -c >"$temporary_dump"
 mv -f -- "$temporary_dump" "$dump_file"
