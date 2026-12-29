@@ -8,9 +8,7 @@ stays on loopback; Tailscale Serve provides the private HTTPS entry point.
 from __future__ import annotations
 
 import os
-import signal
 import subprocess
-import sys
 from typing import Any
 
 try:
@@ -71,6 +69,9 @@ def health() -> dict[str, Any]:
 @app.post("/generate")
 def generate(payload: dict[str, Any]) -> JSONResponse:
     """Forward an Ollama /api/generate payload to the local inference backend."""
+    if payload.get("stream") is True:
+        raise HTTPException(status_code=400, detail="Streaming is not supported; set stream to false.")
+    payload.setdefault("stream", False)
     try:
         response = requests.post(BACKEND_URL, json=payload, timeout=(5, 600))
         response.raise_for_status()
@@ -113,11 +114,6 @@ def main() -> None:
         print(serve_status)
     print("Press Ctrl+C to stop the API, clear Serve, and log out the ephemeral node.")
 
-    def shutdown(_signum: int, _frame: Any) -> None:
-        raise SystemExit(0)
-
-    signal.signal(signal.SIGINT, shutdown)
-    signal.signal(signal.SIGTERM, shutdown)
     try:
         uvicorn.run(app, host="127.0.0.1", port=PORT)
     finally:
