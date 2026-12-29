@@ -5,8 +5,8 @@ set -euo pipefail
 BACKUP_ENV_FILE="${BACKUP_ENV_FILE:-/etc/homelab-backup.env}"
 if [[ -r "$BACKUP_ENV_FILE" ]]; then
   # This file is an administrator-managed shell environment file (mode 0600).
-  # shellcheck source=/dev/null
   set -a
+  # shellcheck disable=SC1090
   source "$BACKUP_ENV_FILE"
   set +a
 fi
@@ -93,12 +93,10 @@ find "$PG_BACKUP_DIR" -type f -name 'pg_all_*.sql.gz' -mtime "+$((RETENTION_DAYS
 
 case "$BACKUP_MODE" in
   rsync)
-    for command_name in rsync; do
-      if ! command -v "$command_name" >/dev/null 2>&1; then
-        printf 'Required command not found for rsync mode: %s\n' "$command_name" >&2
-        exit 1
-      fi
-    done
+    if ! command -v rsync >/dev/null 2>&1; then
+      printf 'Required command not found for rsync mode: rsync\n' >&2
+      exit 1
+    fi
     mkdir -p "$FILES_BACKUP_DIR"
     rsync -a --delete -- "$SOURCE_DIR/" "$FILES_BACKUP_DIR/"
     ;;
