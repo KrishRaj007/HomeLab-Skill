@@ -29,25 +29,40 @@ sudo tailscale up --ssh
 
 Keep `/srv/shared/org` backups separate from PostgreSQL dumps.
 
-### Daily Cron / Systemd Backup Script (`/usr/local/sbin/homelab-backup.sh`)
+### Daily systemd backup
+
+The repository provides [`backup-homelab.sh`](../scripts/backup-homelab.sh), a script that always creates a compressed `pg_dumpall` backup and separately backs up `/srv/shared/org` using either local `rsync` or encrypted `restic`. PostgreSQL dumps are stored under `/var/backups/homelab/pg` and pruned after 14 days. The `rsync` mode mirrors files under `/var/backups/homelab/files/OrgHub`; use `restic` for versioned, encrypted offsite backups.
+
+Create `/etc/homelab-backup.env` as root and set permissions before adding credentials:
+
 ```bash
-#!/usr/bin/env bash
-set -euo pipefail
-
-BACKUP_ROOT="/var/backups/homelab"
-DATE="$(date +%F)"
-mkdir -p "$BACKUP_ROOT/pg" "$BACKUP_ROOT/files"
-
-# 1. PostgreSQL logical dump (all databases)
-sudo -u postgres pg_dumpall | gzip > "$BACKUP_ROOT/pg/pg_all_${DATE}.sql.gz"
-find "$BACKUP_ROOT/pg" -type f -mtime +14 -delete
-
-# 2. Incremental file sync (or replace with restic/borg for encrypted offsite snapshots)
-rsync -a --delete /srv/shared/org/ "$BACKUP_ROOT/files/OrgHub/"
+sudo install -o root -g root -m 0600 /dev/null /etc/homelab-backup.env
+sudoedit /etc/homelab-backup.env
 ```
 
-> **Tip:** For encrypted, deduplicated offsite backups (e.g., Backblaze B2, S3, or another Tailscale node), use **`restic`**:
-> `restic -r sftp:backup-node:/backups/homelab backup /srv/shared/org`
+Example settings (replace the repository and password with private values; never commit this file):
+
+```ini
+BACKUP_MODE=rsync
+SOURCE_DIR=/srv/shared/org
+BACKUP_ROOT=/var/backups/homelab
+RETENTION_DAYS=14
+# For restic mode, set BACKUP_MODE=restic and configure:
+# RESTIC_REPOSITORY=sftp:backup-node:/backups/homelab
+# RESTIC_PASSWORD=replace-with-a-private-password
+```
+
+Install the script and units, then enable the daily 02:00 timer. The timer adds up to 15 minutes of randomized delay; `flock` prevents overlapping runs.
+
+```bash
+sudo install -o root -g root -m 0750 scripts/backup-homelab.sh /usr/local/sbin/homelab-backup.sh
+sudo install -o root -g root -m 0644 examples/systemd/homelab-backup.service /etc/systemd/system/
+sudo install -o root -g root -m 0644 examples/systemd/homelab-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now homelab-backup.timer
+```
+
+To run a one-off backup, use `sudo /usr/local/sbin/homelab-backup.sh` or pass `--mode restic` / `--mode rsync` to override the configured file backup mode. Check the run with `systemctl start homelab-backup.service` and `journalctl -u homelab-backup.service`.
 
 ## 4. Secrets Hygiene
 
