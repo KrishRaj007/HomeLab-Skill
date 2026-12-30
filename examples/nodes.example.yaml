@@ -1,0 +1,41 @@
+# Hybrid Homelab + Cloud Node Inventory Example
+# Keep real Tailscale IPs, hostnames, and SSH keys out of version control.
+
+nodes:
+  - name: nas-node
+    role: primary-nas
+    provider: bare-metal
+    arch: x86_64
+    os: ubuntu-24.04
+    tailscale_ip: 100.64.0.10
+    ssh_user: nasadmin
+    services:
+      - samba
+      - postgresql
+      - filebrowser
+      - node-exporter
+    backups:
+      offhost_target: oci-arm-node-1
+
+  - name: oci-arm-node-1
+    role: cloud-backup-and-monitoring
+    provider: oracle-cloud-free-tier
+    shape: VM.Standard.A1.Flex
+    arch: arm64
+    os: ubuntu-24.04
+    tailscale_ip: 100.64.0.11
+    ssh_user: ubuntu
+    services:
+      - prometheus
+      - grafana
+      - uptime-kuma
+      - age-backup-sink
+
+  - name: gpu-worker-1
+    role: ephemeral-gpu-compute
+    provider: google-colab
+    gpu: nvidia-t4
+    arch: x86_64
+    tailscale_mode: userspace-networking
+    socks5_proxy: 127.0.0.1:1055
+    worker_id: gpu-worker-1
