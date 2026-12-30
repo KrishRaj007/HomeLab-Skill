@@ -31,10 +31,22 @@ for u in "${ADMIN_USERS[@]}"; do
 done
 
 echo "[4/6] Applying ownership, setgid (2770), and default POSIX ACLs..."
-chown -R "${OWNER_USER}:${INTERNAL_GROUP}" "$BASE_DIR"
-chmod -R 2770 "$BASE_DIR"
-setfacl -R -m "g:${INTERNAL_GROUP}:rwX" "$BASE_DIR"
-setfacl -R -d -m "u::rwx,g::rwx,g:${INTERNAL_GROUP}:rwx,m::rwx,o::---" "$BASE_DIR"
+chown "${OWNER_USER}:${INTERNAL_GROUP}" "$BASE_DIR" "$BASE_DIR/07-Projects"
+chmod 2770 "$BASE_DIR" "$BASE_DIR/07-Projects"
+setfacl -m "g:${INTERNAL_GROUP}:rwX" "$BASE_DIR" "$BASE_DIR/07-Projects"
+setfacl -d -m "u::rwx,g::rwx,g:${INTERNAL_GROUP}:rwx,m::rwx,o::---" "$BASE_DIR" "$BASE_DIR/07-Projects"
+
+OPEN_DIRS=(
+  01-Management 02-Research-Development 03-Engineering 04-Design
+  05-Marketing 06-Operations 08-Shared-Resources 09-Archives
+  "07-Projects/00-Project-Template"
+)
+for d in "${OPEN_DIRS[@]}"; do
+  chown -R "${OWNER_USER}:${INTERNAL_GROUP}" "$BASE_DIR/$d"
+  chmod -R 2770 "$BASE_DIR/$d"
+  setfacl -R -m "g:${INTERNAL_GROUP}:rwX" "$BASE_DIR/$d"
+  setfacl -R -d -m "u::rwx,g::rwx,g:${INTERNAL_GROUP}:rwx,m::rwx,o::---" "$BASE_DIR/$d"
+done
 
 echo "[5/6] Configuring Avahi SMB service for macOS/Linux discovery..."
 mkdir -p /etc/avahi/services
