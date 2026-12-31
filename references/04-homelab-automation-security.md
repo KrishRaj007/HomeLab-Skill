@@ -80,3 +80,11 @@ Run [homelab-healthcheck.sh](../scripts/homelab-healthcheck.sh) manually or via 
 - Listening sockets (`ss -tulpn`) match expected ports (`445`, `5432`, etc.).
 - Disk usage on `/srv/shared` is below 85%.
 - `testparm -s` passes cleanly and `getfacl` on restricted projects does not include `team-internal`.
+
+## 6. Uptime Kuma Monitor Template
+
+[`examples/uptime-kuma-monitors.example.json`](../examples/uptime-kuma-monitors.example.json) provides a legacy Uptime Kuma backup-format example with an HTTP health check and a TCP port check. Both use a 60-second interval, two retries, and loopback targets. It contains no notification channels, credentials, or webhook tokens.
+
+Before using it, edit the sample HTTP path/port and TCP port to match services reachable from the Uptime Kuma process. If Uptime Kuma runs in a container, `127.0.0.1` refers to that container itself; configure the services or network so the selected loopback endpoints are reachable from Kuma.
+
+For Uptime Kuma 1.x, back up the existing instance first, then open **Settings → Backup**, choose **Import**, and select the example JSON. Review the import prompt carefully because this legacy backup flow can replace or change existing monitor configuration. The backup/restore JSON feature was deprecated upstream and removed in Uptime Kuma 2.x, so the file cannot be imported through the 2.x UI; create equivalent monitors in the dashboard there. See the [upstream backup/import notice](https://github.com/louislam/uptime-kuma/issues/4872) for the deprecation details.
