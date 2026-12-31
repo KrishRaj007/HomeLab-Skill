@@ -39,8 +39,6 @@
       "pathName": "Local PostgreSQL TCP (edit port)",
       "parent": null,
       "childrenIDs": [],
-      "url": null,
-      "method": "GET",
       "hostname": "127.0.0.1",
       "port": 5432,
       "maxretries": 2,
