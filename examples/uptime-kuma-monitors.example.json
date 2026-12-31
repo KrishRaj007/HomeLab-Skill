@@ -1,0 +1,59 @@
+{
+  "version": "1.23.16",
+  "notificationList": [],
+  "monitorList": [
+    {
+      "id": 1,
+      "name": "Local HTTP service (edit target)",
+      "description": "Replace the path and port with a health endpoint reachable from Uptime Kuma.",
+      "pathName": "Local HTTP service (edit target)",
+      "parent": null,
+      "childrenIDs": [],
+      "url": "http://127.0.0.1:3000/health",
+      "method": "GET",
+      "hostname": null,
+      "port": null,
+      "maxretries": 2,
+      "weight": 2000,
+      "active": true,
+      "forceInactive": false,
+      "type": "http",
+      "timeout": 10,
+      "interval": 60,
+      "retryInterval": 60,
+      "resendInterval": 0,
+      "expiryNotification": false,
+      "ignoreTls": false,
+      "upsideDown": false,
+      "maxredirects": 10,
+      "accepted_statuscodes": [
+        "200-299"
+      ],
+      "notificationIDList": {},
+      "tags": []
+    },
+    {
+      "id": 2,
+      "name": "Local PostgreSQL TCP (edit port)",
+      "description": "Replace the port if PostgreSQL listens on a different local port.",
+      "pathName": "Local PostgreSQL TCP (edit port)",
+      "parent": null,
+      "childrenIDs": [],
+      "hostname": "127.0.0.1",
+      "port": 5432,
+      "maxretries": 2,
+      "weight": 2000,
+      "active": true,
+      "forceInactive": false,
+      "type": "port",
+      "timeout": 10,
+      "interval": 60,
+      "retryInterval": 60,
+      "resendInterval": 0,
+      "expiryNotification": false,
+      "upsideDown": false,
+      "notificationIDList": {},
+      "tags": []
+    }
+  ]
+}

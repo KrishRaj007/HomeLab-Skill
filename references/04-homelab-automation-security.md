@@ -80,3 +80,14 @@ Run [homelab-healthcheck.sh](../scripts/homelab-healthcheck.sh) manually or via 
 - Listening sockets (`ss -tulpn`) match expected ports (`445`, `5432`, etc.).
 - Disk usage on `/srv/shared` is below 85%.
 - `testparm -s` passes cleanly and `getfacl` on restricted projects does not include `team-internal`.
+
+## 6. Uptime Kuma Monitor Template
+
+The recommended way to use these checks is to create them in the Uptime Kuma dashboard. This works across supported Uptime Kuma versions and avoids depending on its deprecated JSON backup workflow:
+
+1. In the dashboard, add an **HTTP(s)** monitor. Give it a descriptive name, set the URL to your local health endpoint (for example, `http://127.0.0.1:3000/health`), set **Heartbeat Interval** to `60` seconds and **Retries** to `2`. Set **Heartbeat Retry Interval** to `60` seconds, then save.
+2. Add a **Port** monitor for the local TCP service. For PostgreSQL, use hostname `127.0.0.1` and port `5432`. Set **Heartbeat Interval** to `60` seconds and **Retries** to `2`, then save.
+
+Use loopback targets only when the monitored services are reachable from the Uptime Kuma process. If Uptime Kuma runs in a container, `127.0.0.1` refers to that container itself; configure the services or network so the selected endpoints are reachable from Kuma.
+
+[`examples/uptime-kuma-monitors.example.json`](../examples/uptime-kuma-monitors.example.json) is provided as a legacy Uptime Kuma backup-format reference for the same HTTP and TCP checks. It contains no notification channels, credentials, or webhook tokens. JSON backup/restore was deprecated upstream in Uptime Kuma 1.x and removed in 2.x. On a 1.x instance that still has **Settings > Backup > Import**, importing this file may be possible, but this is a deprecated workflow and can change existing monitor configuration; back up the instance first and review the import prompt. Uptime Kuma 2.x cannot import this file through its UI. See the [upstream backup/import notice](https://github.com/louislam/uptime-kuma/issues/4872) for version details.
