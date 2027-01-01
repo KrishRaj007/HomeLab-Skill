@@ -80,8 +80,28 @@ Run [homelab-healthcheck.sh](../scripts/homelab-healthcheck.sh) manually or via 
 - Listening sockets (`ss -tulpn`) match expected ports (`445`, `5432`, etc.).
 - Disk usage on `/srv/shared` is below 85%.
 - `testparm -s` passes cleanly and `getfacl` on restricted projects does not include `team-internal`.
+- Node Exporter responds on `127.0.0.1:9100`, Docker reports unhealthy containers, and the newest file under `BACKUP_ROOT` is within `BACKUP_MAX_AGE_HOURS` (defaults: `/var/backups/homelab` and 36 hours).
 
-## 6. Uptime Kuma Monitor Template
+Use `scripts/homelab-healthcheck.sh --json` for machine-readable output. Override backup checks for a different destination or schedule with `BACKUP_ROOT=/path/to/backups BACKUP_MAX_AGE_HOURS=48`. A backup root with no files is reported as `missing`; an unavailable Docker daemon is reported as `unavailable`.
+
+## 6. Bounded Prometheus, Grafana & cAdvisor Stack
+
+The example in [`examples/observability/`](../examples/observability/) runs Prometheus, Grafana, cAdvisor, and Node Exporter with explicit memory/CPU limits. Prometheus keeps at most 15 days or 1 GB of samples. Grafana and Prometheus bind their web UIs to loopback; expose them through Tailscale Serve or an authenticated reverse proxy if remote access is needed. Do not publish them on all host interfaces.
+
+On the Linux host, copy the example to a working directory, create a private `.env` containing `GRAFANA_ADMIN_PASSWORD`, then start it with `docker compose up -d`. Keep `.env` out of Git and rotate the initial Grafana password after first login. The Node Exporter container uses host networking so it can read host metrics; Prometheus reaches it at `host.docker.internal:9100` via the Compose `host-gateway` mapping. It listens on port 9100 on host interfaces, so allow only the monitoring bridge subnet through the host firewall:
+
+```bash
+sudo scripts/allow-docker-monitoring.sh --subnet 172.30.50.0/24 --dry-run
+sudo scripts/allow-docker-monitoring.sh --subnet 172.30.50.0/24
+```
+
+The script defaults to the example bridge subnet (`172.30.50.0/24`); keep that subnet aligned with `examples/observability/docker-compose.yml`. The wider `172.16.0.0/12` range can be used when your Docker address pools require it, but a dedicated subnet grants less access. Docker can install iptables rules that bypass UFW for published container ports. This example does not publish Node Exporter through Docker; Prometheus connects to a host-network service from the bridge. Verify the effective host firewall path on your distro and use the `DOCKER-USER` chain if your Docker firewall backend bypasses UFW.
+
+Inside a Compose network, use service names such as `prometheus:9090` and `cadvisor:8080`. `127.0.0.1` inside a container refers to that same container, not the Docker host or another service. From a container, reach the host through `host.docker.internal`; on Linux, add `host-gateway` as shown in the Compose example. On Windows with Docker Desktop, `host.docker.internal` is provided by Docker Desktop; do not use `127.0.0.1` to reach a host service. If a Tailscale or SSH tunnel runs on Windows, bind its local listener to an address reachable from Docker Desktop and restrict host firewall access to the required Docker subnet. Avoid exposing the tunnel or monitoring ports to the LAN/WAN.
+
+The Compose file marks host filesystem mounts read-only (`:ro`; Node Exporter uses `:ro,rslave`) to prevent writes through those paths. A read-only bind mount of `/var/run` does **not** make the Docker API read-only: access to `/var/run/docker.sock` can still control the daemon. cAdvisor needs that socket to inspect containers, so run this example only on a trusted host and keep the socket unmounted from unrelated services. Do not add `privileged: true` as a shortcut for mount or metrics errors; check the specific cAdvisor requirement first.
+
+## 7. Uptime Kuma Monitor Template
 
 The recommended way to use these checks is to create them in the Uptime Kuma dashboard. This works across supported Uptime Kuma versions and avoids depending on its deprecated JSON backup workflow:
 

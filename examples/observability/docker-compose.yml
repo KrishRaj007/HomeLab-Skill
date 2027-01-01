@@ -1,0 +1,90 @@
+name: homelab-observability
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    container_name: homelab-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=1GB
+      - --web.enable-lifecycle
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    networks:
+      - monitoring
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - node-exporter
+      - cadvisor
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1.0
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    container_name: homelab-grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    networks:
+      - monitoring
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.62.0
+    container_name: homelab-cadvisor
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=30s
+      - --store_container_labels=false
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+    networks:
+      - monitoring
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    container_name: homelab-node-exporter
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=:9100
+    volumes:
+      - /:/host:ro,rslave
+    network_mode: host
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.25
+
+networks:
+  monitoring:
+    name: homelab-monitoring
+    ipam:
+      config:
+        - subnet: 172.30.50.0/24
+
+volumes:
+  prometheus-data:
+  grafana-data:

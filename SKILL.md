@@ -65,7 +65,7 @@ Consult [Free GPU & Tailscale Bridge Reference](./references/03-free-gpu-and-tai
 - **Hugging Face ZeroGPU** (time-sliced high-VRAM inference, no card) — best for Gradio demos.
 
 ### 5. Harden, Monitor & Back Up
-Consult [Automation & Security Reference](./references/04-homelab-automation-security.md) and run [homelab-healthcheck.sh](./scripts/homelab-healthcheck.sh) to verify `smbd`, `tailscaled`, `wsdd2`, `avahi-daemon`, `postgresql`, disk space, and listening ports.
+Consult [Automation & Security Reference](./references/04-homelab-automation-security.md), use the bounded [Prometheus/Grafana/cAdvisor Compose example](./examples/observability/docker-compose.yml), and run [homelab-healthcheck.sh](./scripts/homelab-healthcheck.sh) to verify host services, Node Exporter, Docker health, backup freshness, disk space, and listening ports. Use [allow-docker-monitoring.sh](./scripts/allow-docker-monitoring.sh) to allow the monitoring bridge subnet to reach host Node Exporter.
 
 ---
 
@@ -80,6 +80,8 @@ Consult [Automation & Security Reference](./references/04-homelab-automation-sec
 - [scripts/create-project.sh](./scripts/create-project.sh) — Isolated project folder + group + ACL creator
 - [scripts/add-smb-user.sh](./scripts/add-smb-user.sh) — Non-sudo Samba user onboarding
 - [scripts/homelab-healthcheck.sh](./scripts/homelab-healthcheck.sh) — Service, port, disk, and ACL diagnostics
+- [scripts/allow-docker-monitoring.sh](./scripts/allow-docker-monitoring.sh) — UFW allow rule for the Docker monitoring subnet
+- [examples/observability/docker-compose.yml](./examples/observability/docker-compose.yml) — Resource-bounded Prometheus, Grafana, cAdvisor, and Node Exporter stack
 - [scripts/mount-windows.ps1](./scripts/mount-windows.ps1) — Persistent Windows `Z:` drive mapper
 - [scripts/mount-macos.sh](./scripts/mount-macos.sh) — macOS SMB mounter & Login Item helper
 - [examples/smb.conf.example](./examples/smb.conf.example) — Annotated `smb.conf` with `vfs_fruit`
